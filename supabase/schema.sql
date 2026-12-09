@@ -36,3 +36,81 @@ CREATE TABLE public.claims (
 );
 
 
+-- No double booking: a spot can't have two claims with overlapping dates (inclusive).
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+ALTER TABLE public.claims
+    ADD CONSTRAINT no_overlapping_claims
+    EXCLUDE USING gist (spot_id WITH =, daterange(start_date, end_date, '[]') WITH &&);
+
+-- Row level security
+ALTER TABLE public.spots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.claims ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Create own spots" ON public.spots
+    FOR INSERT TO authenticated
+    WITH CHECK (owner_id = auth.uid());
+
+CREATE POLICY "View active spots or own spots" ON public.spots
+    FOR SELECT TO authenticated
+    USING (spot_status = 'active' OR owner_id = auth.uid());
+
+CREATE POLICY "Update own spots" ON public.spots
+    FOR UPDATE TO authenticated
+    USING (owner_id = auth.uid())
+    WITH CHECK (owner_id = auth.uid());
+
+CREATE POLICY "Create own claims" ON public.claims
+    FOR INSERT TO authenticated
+    WITH CHECK (driver_id = auth.uid());
+
+CREATE POLICY "View own claims or claims on own spots" ON public.claims
+    FOR SELECT TO authenticated
+    USING (
+        driver_id = auth.uid()
+        OR EXISTS (SELECT 1 FROM public.spots
+                   WHERE spots.spot_id = claims.spot_id AND spots.owner_id = auth.uid())
+    );
+
+CREATE POLICY "Owners update claims on their spots" ON public.claims
+    FOR UPDATE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.spots
+                   WHERE spots.spot_id = claims.spot_id AND spots.owner_id = auth.uid()));
+
+-- Owners may only change "paid" on a claim, nothing else.
+REVOKE UPDATE ON public.claims FROM authenticated;
+GRANT UPDATE (paid) ON public.claims TO authenticated;
+
+-- The database sets the price and paid status; whatever the client sends is ignored.
+CREATE OR REPLACE FUNCTION public.set_claim_price()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+    v_price numeric;
+    v_status text;
+    v_owner uuid;
+BEGIN
+    SELECT price_per_day, spot_status, owner_id
+    INTO v_price, v_status, v_owner
+    FROM public.spots
+    WHERE spot_id = new.spot_id;
+
+    IF v_status IS DISTINCT FROM 'active' THEN
+        RAISE EXCEPTION 'Spot is not available';
+    END IF;
+
+    IF v_owner = new.driver_id THEN
+        RAISE EXCEPTION 'You cannot claim your own spot';
+    END IF;
+
+    new.total_price := (new.end_date - new.start_date + 1) * v_price;
+    new.paid := false;
+    RETURN new;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER before_claim_insert
+    BEFORE INSERT ON public.claims
+    FOR EACH ROW EXECUTE FUNCTION public.set_claim_price();
