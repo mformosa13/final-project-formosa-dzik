@@ -206,6 +206,8 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.has_claim_on(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_claim_on(uuid) TO authenticated;
 
+-- Postgres has no CREATE OR REPLACE POLICY; drop first so this section can be re-run.
+DROP POLICY IF EXISTS "Drivers view spots they claimed" ON public.spots;
 CREATE POLICY "Drivers view spots they claimed" ON public.spots
     FOR SELECT TO authenticated
     USING (public.has_claim_on(spot_id));
