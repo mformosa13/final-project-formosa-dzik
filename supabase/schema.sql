@@ -161,3 +161,51 @@ $$;
 CREATE OR REPLACE TRIGGER rate_limit_claims
     BEFORE INSERT ON public.claims
     FOR EACH ROW EXECUTE FUNCTION public.limit_claim_inserts();
+
+-- Booked dates for a spot, so drivers can see what's taken before claiming.
+-- Drivers can't read other people's claims (RLS), so this runs as the definer
+-- and returns only the dates: no driver, plate or price. Same visibility as
+-- the spot itself: active spots, or your own. "Today" is Eastern, like the app.
+CREATE OR REPLACE FUNCTION public.get_booked_dates(p_spot_id uuid)
+RETURNS TABLE (start_date date, end_date date)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT c.start_date, c.end_date
+    FROM public.claims c
+    JOIN public.spots s ON s.spot_id = c.spot_id
+    WHERE c.spot_id = p_spot_id
+      AND c.end_date >= (now() AT TIME ZONE 'America/New_York')::date
+      AND (s.spot_status = 'active' OR s.owner_id = auth.uid())
+    ORDER BY c.start_date;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.get_booked_dates(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_booked_dates(uuid) TO authenticated;
+
+-- Drivers keep seeing spots they've claimed after the owner pauses or removes
+-- them, so "My claims" still shows where to park and who to Venmo.
+-- The check lives in a SECURITY DEFINER function because a policy on spots that
+-- queries claims directly loops back through the claims policy (which queries
+-- spots) and Postgres rejects it as infinite recursion.
+CREATE OR REPLACE FUNCTION public.has_claim_on(p_spot_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.claims
+        WHERE spot_id = p_spot_id AND driver_id = auth.uid()
+    );
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.has_claim_on(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_claim_on(uuid) TO authenticated;
+
+CREATE POLICY "Drivers view spots they claimed" ON public.spots
+    FOR SELECT TO authenticated
+    USING (public.has_claim_on(spot_id));

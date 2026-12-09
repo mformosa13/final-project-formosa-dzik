@@ -47,3 +47,34 @@ export async function getMySpotsWithClaims() {
     if (error) throw error
     return data
 }
+
+// Claim page: dates already booked on a spot, today onward (no driver details)
+export async function getBookedDates(spotId: string) {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_booked_dates', { p_spot_id: spotId })
+
+    if (error) throw error
+    return data as { start_date: string; end_date: string }[]
+}
+
+// My claims: spots I've booked, with where to park and who to pay.
+// The spot stays visible even if the owner later pauses or removes it.
+export async function getMyClaims() {
+    const supabase = await createClient()
+    const {
+        data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return []
+
+    const { data, error } = await supabase
+        .from('claims')
+        .select(`
+        claim_id, license_plate, start_date, end_date, total_price, paid,
+        spot:spots ( spot_id, spot_description, latitude, longitude, venmo_handle, spot_status )
+        `)
+        .eq('driver_id', user.id)
+        .order('start_date', { ascending: false })
+
+    if (error) throw error
+    return data
+}
