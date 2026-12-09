@@ -114,3 +114,50 @@ $$;
 CREATE OR REPLACE TRIGGER before_claim_insert
     BEFORE INSERT ON public.claims
     FOR EACH ROW EXECUTE FUNCTION public.set_claim_price();
+
+-- Rate limits. These count rows through RLS as the caller, which works because
+-- owners can always see their own spots and drivers their own claims.
+
+-- Max 5 new spots per user per hour.
+CREATE OR REPLACE FUNCTION public.limit_spot_inserts()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+    IF (
+        SELECT count(*) FROM public.spots
+        WHERE owner_id = new.owner_id
+          AND created_at > now() - interval '1 hour'
+    ) >= 5 THEN
+        RAISE EXCEPTION 'Too many listings. Try again in an hour.';
+    END IF;
+    RETURN new;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER rate_limit_spots
+    BEFORE INSERT ON public.spots
+    FOR EACH ROW EXECUTE FUNCTION public.limit_spot_inserts();
+
+-- Max 10 new claims per user per hour.
+CREATE OR REPLACE FUNCTION public.limit_claim_inserts()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+    IF (
+        SELECT count(*) FROM public.claims
+        WHERE driver_id = new.driver_id
+          AND created_at > now() - interval '1 hour'
+    ) >= 10 THEN
+        RAISE EXCEPTION 'Too many claims. Try again in an hour.';
+    END IF;
+    RETURN new;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER rate_limit_claims
+    BEFORE INSERT ON public.claims
+    FOR EACH ROW EXECUTE FUNCTION public.limit_claim_inserts();
