@@ -7,12 +7,13 @@ import AccountMenu from "./AccountMenu";
 const links = [
   { href: "/spots", label: "Find a spot" },
   { href: "/spots/new", label: "List your spot" },
+  { href: "/claims", label: "My claims" },
   { href: "/dashboard", label: "Dashboard" },
 ];
 
 // Server component: looks up who is logged in, then draws the nav bar.
 export default async function Navbar() {
-  await io(); // the login check reads the clock, so run it per request
+  await io(); // Next.js 16: run this per request (the login check reads the clock)
   const supabase = await createClient();
   const {
     data: { user },

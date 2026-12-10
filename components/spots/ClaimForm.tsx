@@ -3,29 +3,38 @@
 import { useState } from "react";
 import { claimSpot } from "@/app/actions/claims";
 import { money } from "@/lib/format";
+import type { BookedDates } from "@/lib/types";
 import { button, input, label } from "@/components/ui/styles";
 
 type ClaimFormProps = {
   spotId: string;
   pricePerDay: number;
   today: string; // "YYYY-MM-DD", the earliest start date allowed
+  bookedDates: BookedDates[];
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const ONE_DAY = 24 * 60 * 60 * 1000; // in milliseconds
 
 // Form for claiming a spot. Field names match what the claimSpot action reads.
-export default function ClaimForm({ spotId, pricePerDay, today }: ClaimFormProps) {
+export default function ClaimForm({ spotId, pricePerDay, today, bookedDates }: ClaimFormProps) {
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
-  // Kept in state so it survives if the server sends back an error
   const [plate, setPlate] = useState("");
 
-  // Both days count: Dec 9 to Dec 9 is 1 day (same rule as the database)
-  const days =
-    startDate && endDate && endDate >= startDate
-      ? (Date.parse(endDate) - Date.parse(startDate)) / DAY_MS + 1
-      : 0;
-  const total = Math.round(days * pricePerDay * 100) / 100;
+  // Count the days. Both days count: Dec 9 to Dec 9 is 1 day (same rule as the database).
+  let days = 0;
+  if (startDate && endDate && endDate >= startDate) {
+    days = (Date.parse(endDate) - Date.parse(startDate)) / ONE_DAY + 1;
+  }
+  const total = Math.round(days * pricePerDay * 100) / 100; // round to cents
+
+  // Check if the chosen dates overlap a booking someone else already has
+  let overlapsBooking = false;
+  for (const booking of bookedDates) {
+    if (startDate <= booking.end_date && endDate >= booking.start_date) {
+      overlapsBooking = true;
+    }
+  }
 
   return (
     <form action={claimSpot} className="flex flex-col gap-4">
@@ -96,7 +105,13 @@ export default function ClaimForm({ spotId, pricePerDay, today }: ClaimFormProps
         )}
       </div>
 
-      <button type="submit" disabled={days === 0} className={button.primary}>
+      {overlapsBooking && (
+        <p role="alert" className="text-sm font-semibold text-stop">
+          Someone already has this spot on one of those days. Pick different dates.
+        </p>
+      )}
+
+      <button type="submit" disabled={days === 0 || overlapsBooking} className={button.primary}>
         Claim spot
       </button>
     </form>

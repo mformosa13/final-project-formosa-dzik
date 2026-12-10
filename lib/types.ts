@@ -33,7 +33,7 @@ export type OwnerSpot = MapSpot & {
   claims: OwnerClaim[];
 };
 
-// A claim I made as a driver (getMyClaims)
+// A claim I made as a driver (getMyClaims in lib/queries.ts)
 export type DriverClaim = {
   claim_id: string;
   license_plate: string;
@@ -41,5 +41,16 @@ export type DriverClaim = {
   end_date: string;
   total_price: number;
   paid: boolean;
-  spots: { spot_id: string; spot_description: string | null; venmo_handle: string } | null;
+  spot: {
+    spot_id: string;
+    spot_description: string | null;
+    venmo_handle: string;
+    spot_status: SpotStatus;
+  } | null;
+};
+
+// A date range someone already booked (getBookedDates in lib/queries.ts)
+export type BookedDates = {
+  start_date: string;
+  end_date: string;
 };

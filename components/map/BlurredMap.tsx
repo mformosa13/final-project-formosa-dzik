@@ -4,6 +4,11 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import { TILE_URL, VILLANOVA } from "./mapSettings";
 
+// How the Leaflet maps work: Leaflet isn't a React library, so React can't draw it
+// with JSX. Instead, useRef gives us the empty <div>, and useEffect (which runs after
+// the page appears in the browser) creates the Leaflet map inside it. The function
+// returned from useEffect removes the map again when the component goes away.
+//
 // A blurred Leaflet map that can't be moved or clicked, used behind the home page.
 export default function BlurredMap() {
   const mapDiv = useRef<HTMLDivElement>(null);

@@ -11,6 +11,11 @@ type SpotsMapProps = {
   showClaimLinks?: boolean; // false on the claim page, where you're already claiming
 };
 
+// How the Leaflet maps work: Leaflet isn't a React library, so React can't draw it
+// with JSX. Instead, useRef gives us the empty <div>, and useEffect (which runs after
+// the page appears in the browser) creates the Leaflet map inside it. The function
+// returned from useEffect removes the map again when the component goes away.
+//
 // A map with one pin per parking spot. Clicking a pin shows its price and a claim link.
 export default function SpotsMap({ spots, showClaimLinks = true }: SpotsMapProps) {
   const mapDiv = useRef<HTMLDivElement>(null);

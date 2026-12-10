@@ -87,7 +87,7 @@ export default function Home() {
 
 // Logged out: log in / create account. Logged in: go to the map.
 async function HomeActions() {
-  await io(); // the login check reads the clock, so run it per request
+  await io(); // Next.js 16: run this per request (the login check reads the clock)
   const supabase = await createClient();
   const {
     data: { user },

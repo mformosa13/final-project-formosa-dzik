@@ -1,10 +1,10 @@
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getSpot } from "@/lib/queries";
-import { isMySpot } from "@/lib/claimQueries";
-import type { SpotDetails } from "@/lib/types";
-import { money, spotName, todayInEastern, venmoLink } from "@/lib/format";
+import { getBookedDates, getSpot } from "@/lib/queries";
+import { isMySpot } from "@/lib/isMySpot";
+import type { BookedDates, SpotDetails } from "@/lib/types";
+import { money, shortDate, spotName, todayInEastern, venmoLink } from "@/lib/format";
 import FormError from "@/components/auth/FormError";
 import SpotsMap from "@/components/map/SpotsMap";
 import ClaimForm from "@/components/spots/ClaimForm";
@@ -36,7 +36,7 @@ async function ClaimDetails({
   params,
   searchParams,
 }: PageProps<"/spots/[spotId]/claim">) {
-  await io(); // uses the login check and today's date, so run it per request
+  await io(); // Next.js 16: run this per request (it checks the login and today's date)
   const { spotId } = await params;
   const { success, total } = await searchParams;
 
@@ -76,6 +76,9 @@ async function ClaimDetails({
     );
   }
 
+  // Dates other drivers already have (only dates, no names or plates)
+  const bookedDates = (await getBookedDates(spot.spot_id)) as BookedDates[];
+
   return (
     <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_24rem]">
       {/* The spot */}
@@ -101,15 +104,37 @@ async function ClaimDetails({
       <section className={`${card} min-w-0 p-5`}>
         <h2 className="mb-4 text-xl font-extrabold">Your stay</h2>
         <FormError searchParams={searchParams} />
+        <BookedDatesList bookedDates={bookedDates} />
         <ClaimForm
           spotId={spot.spot_id}
           pricePerDay={Number(spot.price_per_day)}
           today={todayInEastern()}
+          bookedDates={bookedDates}
         />
         <p className="mt-4 text-center text-xs text-gravel">
           After you claim, you&apos;ll get the owner&apos;s Venmo link to pay.
         </p>
       </section>
+    </div>
+  );
+}
+
+// List of dates that are already taken, so drivers can pick free ones.
+function BookedDatesList({ bookedDates }: { bookedDates: BookedDates[] }) {
+  if (bookedDates.length === 0) {
+    return <p className="mb-4 text-sm font-semibold text-go">✓ No upcoming bookings. Every day is open.</p>;
+  }
+
+  const listItems = bookedDates.map((booking) => (
+    <li key={booking.start_date + booking.end_date}>
+      {shortDate(booking.start_date)} – {shortDate(booking.end_date)}
+    </li>
+  ));
+
+  return (
+    <div className="mb-4 rounded-lg border-2 border-stop/30 bg-stop/5 px-4 py-3 text-sm">
+      <p className="font-bold text-stop">Already booked:</p>
+      <ul className="mt-1 font-mono text-asphalt-3">{listItems}</ul>
     </div>
   );
 }
@@ -160,7 +185,7 @@ function ParkingPass({ spot, total }: { spot: SpotDetails; total: string }) {
       </div>
 
       <div className="mt-8 flex justify-center gap-3">
-        <Link href="/dashboard" className={button.outline}>
+        <Link href="/claims" className={button.outline}>
           See my claims
         </Link>
         <Link href="/spots" className={button.dark}>

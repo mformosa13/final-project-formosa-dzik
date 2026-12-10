@@ -32,7 +32,7 @@ export default function BrowseSpotsPage() {
 }
 
 async function SpotList() {
-  await io(); // load spots fresh on every request
+  await io(); // Next.js 16: load spots fresh on every request
   const spots = (await getActiveSpots()) as MapSpot[];
   const cheapestFirst = [...spots].sort(
     (a, b) => Number(a.price_per_day) - Number(b.price_per_day)
