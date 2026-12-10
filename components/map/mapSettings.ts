@@ -1,7 +1,4 @@
 import type * as Leaflet from "leaflet";
-import iconUrl from "leaflet/dist/images/marker-icon.png";
-import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
-import shadowUrl from "leaflet/dist/images/marker-shadow.png";
 
 // Villanova's campus, the center of every map
 export const VILLANOVA: [number, number] = [40.0376, -75.3433];
@@ -27,15 +24,26 @@ export function createAreaMap(L: typeof Leaflet, div: HTMLElement) {
   return map;
 }
 
-// Leaflet's default pin images break in Next.js builds, so we point it at them directly.
-export function pinIcon(L: typeof Leaflet) {
-  return L.icon({
-    iconUrl: iconUrl.src,
-    iconRetinaUrl: iconRetinaUrl.src,
-    shadowUrl: shadowUrl.src,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41],
+// We use our own pins (below) instead of Leaflet's default image pins,
+// which also don't load correctly in Next.js builds.
+
+// Browse map pin: a yellow price tag, e.g. "$8". (CSS lives in globals.css as .np-pin)
+export function priceIcon(L: typeof Leaflet, pricePerDay: number) {
+  const price = Number(pricePerDay);
+  const text = Number.isInteger(price) ? `$${price}` : `$${price.toFixed(2)}`;
+  return L.divIcon({
+    className: "np-pin-wrap",
+    html: `<span class="np-pin">${text}</span>`,
+    iconSize: [0, 0],
+    popupAnchor: [0, -34],
+  });
+}
+
+// Listing map pin: a blue "P" parking sign. (CSS lives in globals.css as .np-drop)
+export function dropIcon(L: typeof Leaflet) {
+  return L.divIcon({
+    className: "np-pin-wrap",
+    html: '<span class="np-drop">P</span>',
+    iconSize: [0, 0],
   });
 }

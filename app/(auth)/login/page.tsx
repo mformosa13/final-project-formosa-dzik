@@ -2,40 +2,51 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { login } from "../actions";
 import FormError from "@/components/auth/FormError";
+import HangTag from "@/components/ui/HangTag";
+import { button, input, label } from "@/components/ui/styles";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main>
-      <h1>Log in</h1>
+    <HangTag label="Returning driver">
+      <h1 className="text-3xl font-extrabold tracking-tight">Log in</h1>
+      <p className="mt-1 mb-6 text-asphalt-3">Welcome back. Your spot is waiting.</p>
 
       <Suspense fallback={null}>
         <FormError searchParams={searchParams} />
       </Suspense>
 
       {/* The login server action reads the "email" and "password" fields */}
-      <form action={login}>
-        <p>
-          <label htmlFor="email">Email</label>
-          <br />
-          <input id="email" name="email" type="email" required autoComplete="email" />
-        </p>
-        <p>
-          <label htmlFor="password">Password</label>
-          <br />
+      <form action={login} className="flex flex-col gap-4">
+        <div>
+          <label htmlFor="email" className={label}>
+            Email
+          </label>
+          <input id="email" name="email" type="email" required autoComplete="email" className={input} />
+        </div>
+        <div>
+          <label htmlFor="password" className={label}>
+            Password
+          </label>
           <input
             id="password"
             name="password"
             type="password"
             required
             autoComplete="current-password"
+            className={input}
           />
-        </p>
-        <button type="submit">Log in</button>
+        </div>
+        <button type="submit" className={`${button.primary} mt-2`}>
+          Log in
+        </button>
       </form>
 
-      <p>
-        Don&apos;t have an account? <Link href="/signup">Create one</Link>
+      <p className="mt-6 text-center text-sm text-asphalt-3">
+        Don&apos;t have an account?{" "}
+        <Link href="/signup" className="font-bold text-sign underline-offset-2 hover:underline">
+          Create one
+        </Link>
       </p>
-    </main>
+    </HangTag>
   );
 }

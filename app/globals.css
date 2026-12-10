@@ -1,1 +1,122 @@
 @import "tailwindcss";
+
+/*
+  NovaPark theme: the parking lot itself.
+  Asphalt, painted-line yellow, curb white and parking-sign blue.
+  Use these as Tailwind classes: bg-asphalt, text-paint, border-curb, bg-sign...
+*/
+@theme {
+  --color-asphalt: #17191d;
+  --color-asphalt-2: #22252b;
+  --color-asphalt-3: #343841;
+  --color-gravel: #8b8f98;
+  --color-paint: #ffc83d;
+  --color-paint-dark: #e6a90f;
+  --color-curb: #f6f3ec;
+  --color-curb-2: #ebe6db;
+  --color-sign: #2152c4;
+  --color-stop: #c93c3c;
+  --color-go: #23855b;
+
+  --font-sans: var(--font-overpass), system-ui, sans-serif;
+  --font-mono: var(--font-overpass-mono), ui-monospace, monospace;
+}
+
+/* Painted parking-stall lines, used as a background decoration */
+@utility stall-lines {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 116px,
+    color-mix(in srgb, var(--color-paint) 55%, transparent) 116px 120px
+  );
+}
+
+/* Dashed center line, like a lane divider */
+@utility lane-line {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-paint) 0 28px,
+    transparent 28px 44px
+  );
+}
+
+/* Subtle asphalt grain */
+@utility asphalt-grain {
+  background-color: var(--color-asphalt);
+  background-image: radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+body {
+  background: var(--color-curb);
+  color: var(--color-asphalt);
+}
+
+/* ---------- Leaflet map pieces ---------- */
+
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
+/* Price-tag pin on the browse map */
+.np-pin {
+  display: inline-block;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  background: var(--color-paint);
+  color: var(--color-asphalt);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 8px 2px;
+  border: 2px solid var(--color-asphalt);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 var(--color-asphalt);
+  position: relative;
+}
+.np-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--color-asphalt);
+}
+.np-pin-wrap {
+  background: none;
+  border: none;
+}
+
+/* "P" sign pin for the spot being listed */
+.np-drop {
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -100%);
+  display: grid;
+  place-items: center;
+  background: var(--color-sign);
+  color: white;
+  font-weight: 800;
+  font-size: 20px;
+  border: 3px solid white;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.35);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  border: 2px solid var(--color-asphalt);
+  box-shadow: 0 4px 0 var(--color-asphalt);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Bring a hovered pin in front of pins it overlaps */
+.leaflet-marker-icon.np-pin-wrap:hover {
+  z-index: 10000 !important;
+}

@@ -10,6 +10,14 @@ export function todayInEastern() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 }
 
+// "2026-12-09" -> "Dec 9"
+export function shortDate(isoDate: string) {
+  return new Date(isoDate + "T12:00:00").toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
 // A spot's name for display: its description, or a fallback
 export function spotName(description: string | null) {
   return description || "Parking spot";

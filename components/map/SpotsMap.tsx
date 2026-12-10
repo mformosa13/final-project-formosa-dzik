@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import type { MapSpot } from "@/lib/types";
 import { money, spotName } from "@/lib/format";
-import { createAreaMap, pinIcon } from "./mapSettings";
+import { createAreaMap, priceIcon } from "./mapSettings";
 
 type SpotsMapProps = {
   spots: MapSpot[];
@@ -24,11 +24,10 @@ export default function SpotsMap({ spots, showClaimLinks = true }: SpotsMapProps
       if (cancelled || !mapDiv.current) return;
 
       map = createAreaMap(L, mapDiv.current);
-      const icon = pinIcon(L);
 
       spots.forEach((spot) => {
         const marker = L.marker([Number(spot.latitude), Number(spot.longitude)], {
-          icon,
+          icon: priceIcon(L, spot.price_per_day),
         }).addTo(map!);
         marker.bindPopup(makePopup(spot, showClaimLinks));
       });
@@ -45,23 +44,32 @@ export default function SpotsMap({ spots, showClaimLinks = true }: SpotsMapProps
     };
   }, [spots, showClaimLinks]);
 
-  return <div ref={mapDiv} className="h-96 w-full" />;
+  return <div ref={mapDiv} className="h-full min-h-80 w-full" />;
 }
 
 // Builds the popup with textContent (not HTML strings), so a description
 // someone typed can never inject HTML into the page.
 function makePopup(spot: MapSpot, showClaimLink: boolean) {
   const box = document.createElement("div");
+  box.className = "min-w-44";
 
-  const title = document.createElement("strong");
+  const title = document.createElement("p");
+  title.className = "m-0! font-bold text-asphalt";
   title.textContent = spotName(spot.spot_description);
-  box.append(title, document.createElement("br"), money(spot.price_per_day) + " per day");
+
+  const price = document.createElement("p");
+  price.className = "m-0! font-mono text-asphalt-3";
+  price.textContent = money(spot.price_per_day) + " / day";
+
+  box.append(title, price);
 
   if (showClaimLink) {
     const link = document.createElement("a");
     link.href = `/spots/${spot.spot_id}/claim`;
-    link.textContent = "Claim this spot";
-    box.append(document.createElement("br"), link);
+    link.className =
+      "mt-2.5 block rounded-md border-2 border-asphalt bg-paint px-3 py-1.5 text-center font-bold text-asphalt! no-underline";
+    link.textContent = "Claim this spot →";
+    box.append(link);
   }
 
   return box;

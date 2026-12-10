@@ -2,7 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
-import { createAreaMap, pinIcon } from "./mapSettings";
+import { createAreaMap, dropIcon } from "./mapSettings";
 
 type PinDropMapProps = {
   onPick: (latitude: number, longitude: number) => void;
@@ -26,7 +26,7 @@ export default function PinDropMap({ onPick }: PinDropMapProps) {
       if (cancelled || !mapDiv.current) return;
 
       map = createAreaMap(L, mapDiv.current);
-      const icon = pinIcon(L);
+      const icon = dropIcon(L);
       let marker: import("leaflet").Marker | null = null;
 
       map.on("click", (event) => {
@@ -49,5 +49,5 @@ export default function PinDropMap({ onPick }: PinDropMapProps) {
     };
   }, []);
 
-  return <div ref={mapDiv} className="h-96 w-full cursor-crosshair" />;
+  return <div ref={mapDiv} className="h-full min-h-80 w-full cursor-crosshair sm:min-h-96" />;
 }

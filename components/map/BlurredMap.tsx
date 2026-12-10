@@ -42,7 +42,7 @@ export default function BlurredMap() {
     <div
       ref={mapDiv}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 blur-sm"
+      className="pointer-events-none absolute -inset-4 blur-[3px] saturate-75"
     />
   );
 }
