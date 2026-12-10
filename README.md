@@ -80,3 +80,20 @@ supabase/schema.sql      Database tables, security policies and triggers
 ```
 
 See [DECISIONS.md](DECISIONS.md) for notes on a few backend design choices.
+
+## Deploying to Vercel (from this folder)
+
+Deploys upload this folder with the Vercel CLI; pushing to GitHub does not redeploy.
+Pull first so you deploy what's on GitHub (`git pull`, and `git status` should be clean).
+
+```bash
+npx vercel login
+npx vercel                      # first time: set up the project, makes a preview deploy
+npx vercel env add NEXT_PUBLIC_SUPABASE_URL                # paste the value from .env.local
+npx vercel env add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY    # same
+npx vercel                      # redeploy the preview so it picks up the env values
+npx vercel --prod               # after the preview works: the real site
+```
+
+When `vercel env add` asks which environments, choose all of them (Production, Preview, Development).
+Without both values every page returns a 500 error.

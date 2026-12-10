@@ -1,0 +1,8 @@
+# Files `vercel` must not upload from this folder.
+# Env values are set in the Vercel project instead (see README).
+.env*
+!.env.example
+node_modules
+.next
+*.tsbuildinfo
+.git
